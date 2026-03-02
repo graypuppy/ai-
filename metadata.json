@@ -1,0 +1,5 @@
+{
+  "name": "AI编标字数领取",
+  "description": "领取好友分享的AI编标字数，支持登录验证和状态检查。",
+  "requestFramePermissions": []
+}
