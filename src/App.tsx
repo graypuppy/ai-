@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { CheckCircle, XCircle, AlertCircle, QrCode, PackageOpen, Clock } from 'lucide-react';
+import { CheckCircle, XCircle, AlertCircle, QrCode, PackageOpen, Clock, ShieldAlert, X, Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 
 type LinkStatus = 'checking' | 'valid' | 'claimed' | 'expired';
 type AuthStatus = 'checking' | 'loggedIn' | 'notLoggedIn';
 type ClaimStatus = 'idle' | 'claiming' | 'success';
+type PermissionStatus = 'idle' | 'checking' | 'authorized' | 'unauthorized';
 
 const mockShareInfo = {
   sender: '138****5678',
@@ -239,12 +240,9 @@ const ClaimedView = () => (
       </div>
       <h2 className="text-2xl font-bold text-gray-800 mb-3">已被领取</h2>
       <p className="text-gray-500 mb-8 text-sm leading-relaxed">来晚了一步<br/>这份专属福利已经被领完了</p>
-      <button 
-        onClick={() => window.location.reload()}
-        className="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-3.5 rounded-xl transition-colors"
-      >
-        返回首页
-      </button>
+      <div className="w-full bg-gray-50 text-gray-500 text-sm py-3.5 rounded-xl border border-gray-100">
+        如有疑问可咨询商务经理
+      </div>
     </motion.div>
   </div>
 );
@@ -263,17 +261,14 @@ const ExpiredView = () => (
       </div>
       <h2 className="text-2xl font-bold text-gray-800 mb-3">链接已过期</h2>
       <p className="text-gray-500 mb-8 text-sm leading-relaxed">很抱歉<br/>该分享链接已超过有效期</p>
-      <button 
-        onClick={() => window.location.reload()}
-        className="w-full bg-orange-50 hover:bg-orange-100 text-orange-600 font-medium py-3.5 rounded-xl transition-colors"
-      >
-        返回首页
-      </button>
+      <div className="w-full bg-orange-50 text-orange-600/80 text-sm py-3.5 rounded-xl border border-orange-100">
+        如有疑问可咨询商务经理
+      </div>
     </motion.div>
   </div>
 );
 
-const SuccessView = () => (
+const SuccessView = ({ onOpenPersonalCenter }: { onOpenPersonalCenter: () => void }) => (
   <div className="min-h-screen bg-[#f0f5ff] flex items-center justify-center p-4 relative overflow-hidden">
     <BackgroundShapes />
     <motion.div 
@@ -288,9 +283,7 @@ const SuccessView = () => (
       <p className="text-gray-600 mb-2">已将 <span className="font-bold text-[#2d68ff] text-lg">{mockShareInfo.wordCount.toLocaleString()}</span> 字充值到您的账户</p>
       <p className="text-sm text-gray-400 mb-10">您现在可以在AI编标中使用这些字数了</p>
       <button 
-        onClick={() => {
-          alert('跳转至个人中心');
-        }}
+        onClick={onOpenPersonalCenter}
         className="w-full bg-[#2d68ff] hover:bg-blue-700 text-white font-medium py-3.5 rounded-xl transition-colors shadow-lg shadow-blue-500/30"
       >
         前往个人中心查看
@@ -299,14 +292,206 @@ const SuccessView = () => (
   </div>
 );
 
+const PersonalCenterModal = ({ onClose, newlyClaimed }: { onClose: () => void, newlyClaimed: boolean }) => {
+  const [activeTab, setActiveTab] = useState('充值记录');
+
+  // Base records
+  const baseRecords = [
+    { id: 1, package: '100w字数包', method: '内部使用', time: '2026-01-31 20:58:50', amount: 0 },
+    { id: 2, package: '5w字数包', method: '试用', time: '2025-10-14 08:47:38', amount: 0 },
+  ];
+
+  // Add the new record if claimed
+  const records = newlyClaimed ? [
+    {
+      id: 1,
+      package: `${mockShareInfo.wordCount / 10000}w字数包`,
+      method: '好友赠送',
+      time: new Date().toISOString().replace('T', ' ').substring(0, 19),
+      amount: 0
+    },
+    ...baseRecords.map(r => ({ ...r, id: r.id + 1 }))
+  ] : baseRecords;
+
+  return (
+    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 20 }}
+        className="bg-white rounded-lg shadow-2xl w-[900px] max-h-[90vh] flex flex-col overflow-hidden"
+      >
+        {/* Header */}
+        <div className="flex justify-between items-center p-4 border-b border-gray-100">
+          <h3 className="text-base font-medium text-gray-800">个人中心</h3>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
+            <X size={20} />
+          </button>
+        </div>
+
+        {/* Top Stats */}
+        <div className="flex items-center p-6 border-b border-gray-100 bg-gray-50/50">
+          <div className="flex items-center gap-4 w-1/3 border-r border-gray-100 pr-6">
+            <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 overflow-hidden">
+              <svg className="w-8 h-8 mt-2" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            </div>
+            <div>
+              <div className="font-medium text-gray-900">18906181561</div>
+            </div>
+            <button className="ml-auto px-3 py-1.5 text-xs border border-[#2d68ff] text-[#2d68ff] rounded hover:bg-blue-50 transition-colors">
+              信息管理
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between w-1/3 border-r border-gray-100 px-8">
+            <div>
+              <div className="text-2xl font-bold text-[#d9534f] tracking-tight">
+                {newlyClaimed ? 335552 + mockShareInfo.wordCount : 335552}
+              </div>
+              <div className="text-xs text-gray-500 mt-1">剩余数字</div>
+            </div>
+            <button className="px-5 py-1.5 text-xs bg-[#2d68ff] text-white rounded hover:bg-blue-700 transition-colors">
+              充值
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between w-1/3 pl-8">
+            <div>
+              <div className="text-2xl font-bold text-[#d9534f]">0</div>
+              <div className="text-xs text-gray-500 mt-1">优惠券</div>
+            </div>
+            <button className="px-5 py-1.5 text-xs border border-[#2d68ff] text-[#2d68ff] rounded hover:bg-blue-50 transition-colors">
+              兑换
+            </button>
+          </div>
+        </div>
+
+        {/* Main Content */}
+        <div className="flex flex-1 overflow-hidden min-h-[400px]">
+          {/* Sidebar */}
+          <div className="w-40 border-r border-gray-100 py-4">
+            {['字数使用记录', '充值记录', '优惠券', '方案格式管理'].map(item => (
+              <button
+                key={item}
+                onClick={() => setActiveTab(item)}
+                className={`w-full text-left px-6 py-3 text-sm transition-colors ${
+                  activeTab === item 
+                    ? 'text-[#2d68ff] bg-blue-50/50 font-medium border-r-2 border-[#2d68ff]' 
+                    : 'text-gray-600 hover:bg-gray-50'
+                }`}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+
+          {/* Content Area */}
+          <div className="flex-1 p-6 flex flex-col bg-white">
+            {activeTab === '充值记录' && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex-1 flex flex-col">
+                <div className="flex justify-between items-center mb-4">
+                  <div className="font-medium text-gray-800 text-sm">充值记录</div>
+                  <div className="flex gap-3">
+                    <div className="relative">
+                      <input 
+                        type="text" 
+                        placeholder="请选择日期" 
+                        className="pl-3 pr-8 py-1.5 text-xs border border-gray-200 rounded w-48 focus:outline-none focus:border-[#2d68ff] text-gray-600"
+                        readOnly
+                      />
+                      <Calendar size={14} className="absolute right-2.5 top-2 text-gray-400" />
+                    </div>
+                    <button className="px-4 py-1.5 text-xs border border-[#2d68ff] text-[#2d68ff] rounded hover:bg-blue-50 transition-colors">
+                      去开票
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex-1">
+                  <table className="w-full text-sm text-left">
+                    <thead className="bg-gray-50/80 text-gray-500 text-xs">
+                      <tr>
+                        <th className="px-4 py-3 font-medium rounded-tl-sm w-16">序号</th>
+                        <th className="px-4 py-3 font-medium">套餐</th>
+                        <th className="px-4 py-3 font-medium">购买方式</th>
+                        <th className="px-4 py-3 font-medium">下单时间</th>
+                        <th className="px-4 py-3 font-medium rounded-tr-sm">支付金额（元）</th>
+                      </tr>
+                    </thead>
+                    <tbody className="text-xs">
+                      {records.map((record, idx) => (
+                        <tr key={idx} className={`border-b border-gray-50 hover:bg-gray-50/50 transition-colors ${idx === 0 && newlyClaimed ? 'bg-blue-50/30' : ''}`}>
+                          <td className="px-4 py-4 text-gray-500">{record.id}</td>
+                          <td className="px-4 py-4 text-gray-800">{record.package}</td>
+                          <td className="px-4 py-4 text-gray-600">{record.method}</td>
+                          <td className="px-4 py-4 text-gray-600">{record.time}</td>
+                          <td className="px-4 py-4 text-gray-600">{record.amount}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="flex justify-center items-center gap-4 mt-6 text-xs text-gray-500">
+                  <span>共{records.length}条</span>
+                  <select className="border border-gray-200 rounded px-2 py-1 outline-none focus:border-[#2d68ff]">
+                    <option>10条/页</option>
+                  </select>
+                  <div className="flex items-center gap-1">
+                    <button className="p-1 border border-gray-200 rounded text-gray-400 hover:bg-gray-50 disabled:opacity-50"><ChevronLeft size={14} /></button>
+                    <button className="w-7 h-7 border border-[#2d68ff] text-[#2d68ff] rounded flex items-center justify-center bg-blue-50">1</button>
+                    <button className="p-1 border border-gray-200 rounded text-gray-400 hover:bg-gray-50 disabled:opacity-50"><ChevronRight size={14} /></button>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    前往 <input type="text" defaultValue="1" className="w-10 border border-gray-200 rounded px-2 py-1 text-center outline-none focus:border-[#2d68ff]" /> 页
+                  </div>
+                </div>
+              </motion.div>
+            )}
+            {activeTab !== '充值记录' && (
+              <div className="flex-1 flex items-center justify-center text-gray-400 text-sm">
+                暂无数据
+              </div>
+            )}
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  );
+};
+
+const UnauthorizedView = () => (
+  <div className="min-h-screen bg-[#f0f5ff] flex items-center justify-center p-4 relative overflow-hidden">
+    <BackgroundShapes />
+    <motion.div 
+      initial={{ opacity: 0, scale: 0.95, y: 10 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      className="bg-white rounded-2xl shadow-xl p-10 max-w-sm w-full text-center z-10 relative overflow-hidden"
+    >
+      <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-red-400 to-pink-500"></div>
+      <div className="w-24 h-24 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6 border-4 border-white shadow-sm">
+        <ShieldAlert size={40} className="text-red-500" />
+      </div>
+      <h2 className="text-2xl font-bold text-gray-800 mb-3">无领取权限</h2>
+      <p className="text-gray-500 mb-8 text-sm leading-relaxed">您的账号不可领取该字数<br/>请咨询发送人</p>
+      <div className="w-full bg-red-50 text-red-600/80 text-sm py-3.5 rounded-xl border border-red-100">
+        如有疑问可咨询商务经理
+      </div>
+    </motion.div>
+  </div>
+);
+
 export default function App() {
   const [linkStatus, setLinkStatus] = useState<LinkStatus>('checking');
   const [authStatus, setAuthStatus] = useState<AuthStatus>('checking');
+  const [permissionStatus, setPermissionStatus] = useState<PermissionStatus>('idle');
   const [claimStatus, setClaimStatus] = useState<ClaimStatus>('idle');
+  const [showPersonalCenter, setShowPersonalCenter] = useState(false);
 
   // Debug controls
   const [mockLinkStatus, setMockLinkStatus] = useState<LinkStatus>('valid');
   const [mockLoggedIn, setMockLoggedIn] = useState(false);
+  const [mockAuthorized, setMockAuthorized] = useState(true);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -317,6 +502,18 @@ export default function App() {
     }, 1200);
     return () => clearTimeout(timer);
   }, [mockLinkStatus, mockLoggedIn]);
+
+  useEffect(() => {
+    if (authStatus === 'loggedIn' && linkStatus === 'valid') {
+      setPermissionStatus('checking');
+      const timer = setTimeout(() => {
+        setPermissionStatus(mockAuthorized ? 'authorized' : 'unauthorized');
+      }, 800);
+      return () => clearTimeout(timer);
+    } else {
+      setPermissionStatus('idle');
+    }
+  }, [authStatus, linkStatus, mockAuthorized]);
 
   const handleLogin = () => {
     setAuthStatus('loggedIn');
@@ -332,7 +529,9 @@ export default function App() {
   const resetFlow = () => {
     setLinkStatus('checking');
     setAuthStatus('checking');
+    setPermissionStatus('idle');
     setClaimStatus('idle');
+    setShowPersonalCenter(false);
     setTimeout(() => {
       setLinkStatus(mockLinkStatus);
       if (mockLinkStatus === 'valid') {
@@ -370,6 +569,15 @@ export default function App() {
               className="w-4 h-4 rounded text-[#2d68ff] focus:ring-[#2d68ff]"
             />
             <span className="font-medium text-gray-700">模拟：已登录</span>
+          </label>
+          <label className="flex items-center gap-3 cursor-pointer p-2 hover:bg-gray-50 rounded-lg transition-colors">
+            <input 
+              type="checkbox" 
+              checked={mockAuthorized} 
+              onChange={e => setMockAuthorized(e.target.checked)}
+              className="w-4 h-4 rounded text-[#2d68ff] focus:ring-[#2d68ff]"
+            />
+            <span className="font-medium text-gray-700">模拟：账号已授权</span>
           </label>
           <div className="pt-2">
             <button 
@@ -417,7 +625,29 @@ export default function App() {
           </motion.div>
         )}
 
-        {linkStatus === 'valid' && authStatus === 'loggedIn' && claimStatus !== 'success' && (
+        {linkStatus === 'valid' && authStatus === 'loggedIn' && permissionStatus === 'checking' && (
+          <motion.div 
+            key="checking-permission"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="min-h-screen bg-[#f0f5ff] flex flex-col items-center justify-center relative overflow-hidden"
+          >
+            <BackgroundShapes />
+            <div className="z-10 flex flex-col items-center bg-white/50 backdrop-blur-sm p-8 rounded-2xl shadow-sm">
+              <div className="w-12 h-12 border-4 border-[#2d68ff]/20 border-t-[#2d68ff] rounded-full animate-spin mb-4"></div>
+              <p className="text-gray-600 font-medium tracking-wide">正在验证领取权限...</p>
+            </div>
+          </motion.div>
+        )}
+
+        {linkStatus === 'valid' && authStatus === 'loggedIn' && permissionStatus === 'unauthorized' && (
+          <motion.div key="unauthorized" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <UnauthorizedView />
+          </motion.div>
+        )}
+
+        {linkStatus === 'valid' && authStatus === 'loggedIn' && permissionStatus === 'authorized' && claimStatus !== 'success' && (
           <motion.div key="claim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <ClaimView onClaim={handleClaim} status={claimStatus} />
           </motion.div>
@@ -425,8 +655,17 @@ export default function App() {
 
         {claimStatus === 'success' && (
           <motion.div key="success" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <SuccessView />
+            <SuccessView onOpenPersonalCenter={() => setShowPersonalCenter(true)} />
           </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showPersonalCenter && (
+          <PersonalCenterModal 
+            onClose={() => setShowPersonalCenter(false)} 
+            newlyClaimed={claimStatus === 'success'} 
+          />
         )}
       </AnimatePresence>
     </div>
